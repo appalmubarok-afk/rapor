@@ -447,7 +447,7 @@ function renderNilai(j){
   if(c.cols)return c.cols.map(x=>fld(s,'T',x,v)).join('')+`<td><input data-s="${s}" data-i="T" data-f="ket" value="${esc(v.ket)}" placeholder="${c.note}" style="min-width:160px"></td>`;
   if(c.sub)return c.sub.map(x=>fld(s,i.id,x,v)).join('');
   if(c.num)return `<td><input type="number" min="0" max="100" data-s="${s}" data-i="${i.id}" data-f="nilai" value="${esc(v.nilai)}" style="width:80px"></td>`;
-  return `<td><div class="abc"><input type="hidden" data-s="${s}" data-i="${i.id}" data-f="nilai" value="${esc(v.nilai)}">${['A','B','C','D','E'].map(l=>`<label><input type="checkbox" data-l="${l}" ${v.nilai==l?'checked':''} onclick="pickAbc(this,'${l}')">${l}</label>`).join('')}</div></td>`};
+  return `<td><select data-s="${s}" data-i="${i.id}" data-f="nilai" style="width:78px"><option value=""></option>${['A','B','C','D','E'].map(l=>`<option ${v.nilai==l?'selected':''}>${l}</option>`).join('')}</select></td>`};
  const build=its=>{
  let th;
  if(c.cols)th='<tr><th>No</th><th class="stk">Nama Siswa</th>'+c.cols.map(x=>`<th>${x[1]}</th>`).join('')+`<th>${c.note}</th></tr>`;
@@ -464,12 +464,7 @@ function renderNilai(j){
  const tools=c.tpl?`<button class="btn gold" onclick="tplNilai('${j}')"><i class="fa-solid fa-file-arrow-down"></i> Template Excel</button> <button class="btn gold" onclick="$('nfile').click()"><i class="fa-solid fa-file-import"></i> Impor Excel</button><input type="file" id="nfile" accept=".xlsx,.xls,.csv" style="display:none" onchange="impNilai('${j}',this)">`:'';
  $('nbox').innerHTML=`<div class="fl" style="margin-bottom:10px"><h3 style="margin:0;flex:1">Kelas ${esc(f.kelas)} · Semester ${f.sem} · ${esc(f.th)}</h3>${tools}<button class="btn" id="nsave" onclick="saveNilai('${j}')"><i class="fa-solid fa-floppy-disk"></i> Simpan semua nilai</button></div>
  ${body}
- ${c.abc?'<p style="font-size:12px;color:var(--mu)">Centang satu: A = Sangat Baik · B = Baik · C = Cukup · D = Kurang · E = Sangat Kurang (klik lagi untuk mengosongkan)</p>':''}`;
-}
-function pickAbc(cb,l){
- const d=cb.closest('.abc');
- d.querySelectorAll('input[type=checkbox]').forEach(x=>{if(x!==cb)x.checked=false});
- d.querySelector('input[type=hidden]').value=cb.checked?l:'';
+ ${c.abc?'<p style="font-size:12px;color:var(--mu)">Pilih predikat lewat dropdown: A = Sangat Baik · B = Baik · C = Cukup · D = Kurang · E = Sangat Kurang (kosongkan pilihan untuk menghapus nilai)</p>':''}`;
 }
 async function saveNilai(j){
  const f=S.f,m={};
@@ -539,30 +534,45 @@ const pred=v=>v===''||v==null||isNaN(v)?'-':v>=90?'A':v>=80?'B':v>=70?'C':'D';
 function raporHtml(s,sem,th){
  const c=D.cfg,N=D.Nilai.filter(n=>n.siswaId==s.id&&n.semester==sem&&n.tahun==th);
  const g=(j,i)=>N.find(n=>n.jenis==j&&n.itemId==i)||{};
- const row=a=>'<tr>'+a.map((x,i)=>`<td${i?'':' class="c"'}>${esc(x)}</td>`).join('')+'</tr>';
- const tb=(h,b)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${b}</table>`;
+ const td=(x,cls)=>`<td${cls?` class="${cls}"`:''}>${esc(x)}</td>`;
+ const tb=(h,b,w,z)=>`<table${z?' class="z"':''}><tr>${h.map((x,i)=>`<th${w&&w[i]?` style="width:${w[i]}"`:''}>${x}</th>`).join('')}</tr>${b}</table>`;
  const fm=v=>v===''||v==null||isNaN(v)?'-':v+' ('+pred(+v)+')';
- const one=j=>{const n=g(j,'T'),c2=NILAI[j];return tb([...c2.cols.map(x=>x[1]),c2.note],'<tr>'+[...c2.cols.map(x=>x[2]=='t'?(n[x[0]]||'-'):fm(n[x[0]])),n.ket||'-'].map(x=>`<td>${esc(x)}</td>`).join('')+'</tr>')};
- let no=0;const sk=sikapGroups().map(gr=>gr.items.map((m,i)=>{const n=g('sikap',m.id);return '<tr>'+(i?'':`<td class="c" rowspan="${gr.items.length}">${++no}</td><td rowspan="${gr.items.length}">${esc(gr.aspek)}</td>`)+`<td>${esc(m.butir)}</td><td>${esc(lab(n.nilai))}</td></tr>`}).join('')).join('');
- no=0;const dn=D.Diniyah.filter(m=>tampil(m,s.kelas)).map(m=>{const n=g('diniyah',m.id);return row([++no,m.nama,fm(n.v1),fm(n.v2),fm(n.v3)])}).join('');
- no=0;const kp=D.Kompetensi.filter(m=>tampil(m,s.kelas)).map(m=>{const n=g('kompetensi',m.id);return row([++no,m.nama,lab(n.nilai)])}).join('');
+ const one=j=>{const n=g(j,'T'),c2=NILAI[j];return tb([...c2.cols.map(x=>x[1]),c2.note],'<tr>'+[...c2.cols.map(x=>x[2]=='t'?td(n[x[0]]||'-'):td(fm(n[x[0]]),'c')),td(n.ket||'-')].join('')+'</tr>')};
+ let no=0;const dn=D.Diniyah.filter(m=>tampil(m,s.kelas)).map(m=>{const n=g('diniyah',m.id);return '<tr>'+td(++no,'no')+td(m.nama)+td(fm(n.v1),'c')+td(fm(n.v2),'c')+td(fm(n.v3),'c')+'</tr>'}).join('')||'<tr><td colspan="5" class="c">-</td></tr>';
+ no=0;const kp=D.Kompetensi.filter(m=>tampil(m,s.kelas)).map(m=>{const n=g('kompetensi',m.id);return '<tr>'+td(++no,'no')+td(m.nama)+td(lab(n.nilai),'c')+'</tr>'}).join('')||'<tr><td colspan="3" class="c">-</td></tr>';
+ no=0;const sk=sikapGroups().map(gr=>gr.items.map((m,i)=>{const n=g('sikap',m.id);return '<tr>'+(i?'':`<td class="no" rowspan="${gr.items.length}">${++no}</td><td rowspan="${gr.items.length}"><b>${esc(gr.aspek)}</b></td>`)+td(m.butir)+td(lab(n.nilai),'c')+'</tr>'}).join('')).join('')||'<tr><td colspan="4" class="c">-</td></tr>';
  const tgl=(c.tempat?esc(c.tempat)+', ':'')+esc(idDate(c['tgl'+sem]));
  const sig=(t,nm,img)=>`<div class="sg"><div>${t}</div>${img?`<img src="${img}">`:'<div style="height:58px"></div>'}<b>${esc(nm||'................')}</b></div>`;
- return `<html><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:12mm}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:0 auto;width:186mm}
+ const sec=(t)=>`<h3>${t}</h3>`;
+ const lgN='<p class="lg">Predikat nilai angka: A = 90–100 · B = 80–89 · C = 70–79 · D = kurang dari 70</p>';
+ const lgA='<p class="lg">Predikat: A = Sangat Baik · B = Baik · C = Cukup · D = Kurang · E = Sangat Kurang</p>';
+ const mini=`<table class="mini"><tr><td class="l">LAPORAN HASIL BELAJAR SIKAP DAN KEAGAMAAN</td><td class="r"><b>${esc(s.nama)}</b> · Kelas ${esc(s.kelas)} · NIS ${esc(s.nis)} · Smt ${sem} · TP ${esc(th)}</td></tr></table>`;
+ return `<html><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:12mm}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Arial,sans-serif;font-size:12px;color:#111;margin:0 auto;width:186mm}
  .kop{position:relative;text-align:center;min-height:80px;padding:0 92px 10px;border-bottom:3px double #0f7a4a}.kop img{position:absolute;left:0;top:0;height:80px}.kop h2{margin:4px 0 4px;font-size:22px;color:#0f7a4a}.kop p{margin:2px 0;font-size:13px}
- h1{text-align:center;font-size:14px;margin:12px 0}h3{margin:12px 0 4px;color:#0f7a4a;font-size:12px}table{width:100%;border-collapse:collapse;margin-bottom:4px}
- th,td{border:1px solid #444;padding:4px 6px}th{background:#d9f2e3}.c{text-align:center;width:28px}.id td{border:0;padding:1px 4px}
- .ttd{display:flex;justify-content:space-around;margin-top:14px;text-align:center;page-break-inside:avoid}.sg{min-width:200px}.sg img{height:58px;display:block;margin:0 auto}</style></head><body>
- <div class="kop">${c.logo?`<img src="${c.logo}">`:''}<div><h2>${esc(c.nama||'SMP Islam Terpadu Al Mubarok')}</h2><p>${esc(c.alamat)}</p></div></div>
- <h1>LAPORAN HASIL BELAJAR SIKAP DAN KEAGAMAAN</h1>
- <table class="id"><tr><td>Nama</td><td>: <b>${esc(s.nama)}</b></td><td>Kelas</td><td>: ${esc(s.kelas)}</td></tr><tr><td>NIS / NISN</td><td>: ${esc(s.nis)} / ${esc(s.nisn)}</td><td>Semester</td><td>: ${sem}</td></tr><tr><td></td><td></td><td>Tahun Pelajaran</td><td>: ${esc(th)}</td></tr></table>
- <h3>A. Sikap</h3>${tb(['No','Sikap','Indikator','Predikat'],sk)}
- <h3>B. Tahfidz</h3>${one('tahfidz')}<h3>C. Tahsin</h3>${one('tahsin')}
- <h3>D. Mata Pelajaran Diniyah</h3>${tb(['No','Mata Pelajaran','Mafhum','Membaca','Menulis'],dn)}
- <h3>E. Kompetensi Keagamaan</h3>${tb(['No','Kompetensi','Predikat'],kp)}
- <p style="font-size:10px;margin:4px 0 0">Predikat: A = Sangat Baik · B = Baik · C = Cukup · D = Kurang · E = Sangat Kurang</p>
- <div class="ttd">${sig('&nbsp;<br>Koordinator Tahfidz',c.koorTahfidz,c.ttdTahfidz)}${sig(tgl+'<br>Koordinator Keagamaan',c.koorAgama,c.ttdAgama)}</div>
- <div class="ttd">${sig('&nbsp;<br>&nbsp;<br>Orang Tua/Wali','')}${sig('&nbsp;<br>Mengetahui,<br>Kepala Sekolah',c.kepsek,c.ttdKepsek)}</div></body></html>`;
+ h1{text-align:center;font-size:15px;margin:14px 0 10px;letter-spacing:.3px;color:#064e3b}
+ h3{margin:16px 0 6px;color:#064e3b;font-size:13px;border-left:5px solid #0f7a4a;background:#ecfdf3;padding:4px 8px}
+ table{width:100%;border-collapse:collapse;margin-bottom:4px;font-size:12px}th,td{border:1px solid #9fcab2;padding:6px 8px;font-size:12px}
+ th{background:#0f7a4a;color:#fff;font-weight:bold}.z tr:nth-child(even) td{background:#f3fbf6}
+ .no{width:30px;text-align:center}.c{text-align:center}.id{margin-bottom:0}.id td{border:0;padding:2px 4px}
+ .mini{margin:0 0 6px;border-bottom:2px solid #0f7a4a}.mini td{border:0;padding:0 0 5px;font-size:11px}.mini .l{font-weight:bold;color:#064e3b}.mini .r{text-align:right}
+ .lg{font-size:11px;margin:6px 0 0;color:#444}
+ .ttd{display:flex;justify-content:space-around;margin-top:18px;text-align:center;page-break-inside:avoid}.sg{min-width:200px}.sg img{height:58px;display:block;margin:0 auto}
+ @media screen{.pg{border-bottom:2px dashed #9db5a8;padding-bottom:16px;margin-bottom:20px}.pg.last{border:0}}</style></head><body>
+ <div class="pg">
+  <div class="kop">${c.logo?`<img src="${c.logo}">`:''}<div><h2>${esc(c.nama||'SMP Islam Terpadu Al Mubarok')}</h2><p>${esc(c.alamat)}</p></div></div>
+  <h1>LAPORAN HASIL BELAJAR SIKAP DAN KEAGAMAAN</h1>
+  <table class="id"><tr><td>Nama</td><td>: <b>${esc(s.nama)}</b></td><td>Kelas</td><td>: ${esc(s.kelas)}</td></tr><tr><td>NIS / NISN</td><td>: ${esc(s.nis)} / ${esc(s.nisn)}</td><td>Semester</td><td>: ${sem}</td></tr><tr><td></td><td></td><td>Tahun Pelajaran</td><td>: ${esc(th)}</td></tr></table>
+  ${sec('A. Tahfidz')}${one('tahfidz')}${sec('B. Tahsin')}${one('tahsin')}
+  ${sec('C. Mata Pelajaran Diniyah')}${tb(['No','Mata Pelajaran','Mafhum','Membaca','Menulis'],dn,['30px','','16%','16%','16%'],1)}${lgN}
+ </div>
+ <div class="pg" style="page-break-before:always">${mini}
+  ${sec('D. Kompetensi Keagamaan')}${tb(['No','Kompetensi','Predikat'],kp,['30px','','26%'],1)}${lgA}
+ </div>
+ <div class="pg last" style="page-break-before:always">${mini}
+  ${sec('E. Nilai Sikap')}${tb(['No','Sikap','Indikator','Predikat'],sk,['30px','30%','','22%'])}${lgA}
+  <div class="ttd">${sig('&nbsp;<br>Koordinator Tahfidz',c.koorTahfidz,c.ttdTahfidz)}${sig(tgl+'<br>Koordinator Keagamaan',c.koorAgama,c.ttdAgama)}</div>
+  <div class="ttd">${sig('&nbsp;<br>&nbsp;<br>Orang Tua/Wali','')}${sig('&nbsp;<br>Mengetahui,<br>Kepala Sekolah',c.kepsek,c.ttdKepsek)}</div>
+ </div></body></html>`;
 }
 
 /* ---------- Cetak & arsip ---------- */
