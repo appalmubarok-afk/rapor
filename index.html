@@ -100,6 +100,7 @@ td input,td select{padding:6px 8px}.fl{display:flex;gap:10px;flex-wrap:wrap;alig
  .flow{grid-template-columns:repeat(2,1fr);gap:16px 8px}.step:after{display:none!important}
 }
 @media(max-width:600px){.tiles{grid-template-columns:repeat(3,1fr)}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.tb{border:1.5px solid #c9e8d6;background:#fff;color:var(--g1);font:600 12.5px 'Plus Jakarta Sans';padding:8px 14px;border-radius:12px;cursor:pointer;text-align:left}.tb:hover{border-color:var(--g3)}.tb.on{color:#fff;border-color:transparent;background:linear-gradient(180deg,#34d27b,#0f7a4a);box-shadow:0 4px 12px rgba(15,122,74,.3)}
 </style></head><body>
 <div id="bar"></div>
 <div id="ld"><div class="ldr"><i class="fa-solid fa-mosque"></i></div><div class="ldt" id="ldt">Memuat aplikasi…</div><div class="ldb"></div></div>
@@ -192,7 +193,7 @@ const MASTER={
  Siswa:{title:'Siswa',cols:[['nis','NIS'],['nisn','NISN'],['nama','Nama Lengkap'],['kelas','Kelas','sel'],['jk','L/P','opt:L,P']],siswa:1},
  Diniyah:{title:'Mapel Diniyah',cols:[['nama','Mata Pelajaran'],['kelas','Kelas','sel:all']]},
  Kompetensi:{title:'Kompetensi Keagamaan',cols:[['nama','Kompetensi'],['kelas','Tampil pada Kelas','multi']],imp:1},
- Sikap:{title:'Butir Sikap',cols:[['aspek','Sikap (mis. Spiritual, Sosial)'],['butir','Butir Sikap']],imp:1},
+ Sikap:{title:'Indikator Sikap',cols:[['aspek','Sikap'],['butir','Indikator']],imp:1},
  Users:{title:'Pengguna',cols:[['nama','Nama'],['username','Username'],['password','Password (kosongkan jika tidak diubah)','pw'],['role','Peran','opt:admin,guru']]}
 };
 const NILAI={
@@ -204,7 +205,7 @@ const NILAI={
 };
 const MENU=[
  ['dash','Dashboard','fa-gauge-high'],
- ['h','Data Master'],['ref','Data Referensial','fa-sitemap'],['Siswa','Data Siswa','fa-user-graduate'],['Diniyah','Mapel Diniyah','fa-mosque'],['Kompetensi','Kompetensi Keagamaan','fa-star-and-crescent'],['Sikap','Butir Sikap','fa-hand-holding-heart'],
+ ['h','Data Master'],['ref','Data Referensial','fa-sitemap'],['Siswa','Data Siswa','fa-user-graduate'],['Diniyah','Mapel Diniyah','fa-mosque'],['Kompetensi','Kompetensi Keagamaan','fa-star-and-crescent'],['Sikap','Indikator Sikap','fa-hand-holding-heart'],
  ['h','Input Nilai'],['n:tahfidz','Nilai Tahfidz','fa-book-quran'],['n:tahsin','Nilai Tahsin','fa-microphone-lines'],['n:diniyah','Nilai Diniyah','fa-scroll'],['n:kompetensi','Nilai Kompetensi Keagamaan','fa-hands-praying'],['n:sikap','Nilai Sikap','fa-heart-circle-check'],
  ['h','Cetak Rapor'],['cetak','Cetak Rapor','fa-print'],
  ['h','Arsip Rapor'],['arsip','Arsip Rapor','fa-box-archive'],
@@ -241,7 +242,7 @@ function fchg(){S.f={kelas:$('fk').value,sem:$('fs').value,th:$('ft').value};S.r
 /* ---------- Dashboard ---------- */
 function dash(){
  const cnt=j=>D.Nilai.filter(n=>n.jenis==j).length;
- const st=[['Siswa',D.Siswa.length,'fa-user-graduate'],['Kelas',D.Kelas.length,'fa-school'],['Mapel Diniyah',D.Diniyah.length,'fa-mosque'],['Kompetensi',D.Kompetensi.length,'fa-star-and-crescent'],['Butir Sikap',D.Sikap.length,'fa-hand-holding-heart'],['Rapor Diarsipkan',D.Arsip.length,'fa-box-archive']];
+ const st=[['Siswa',D.Siswa.length,'fa-user-graduate'],['Kelas',D.Kelas.length,'fa-school'],['Mapel Diniyah',D.Diniyah.length,'fa-mosque'],['Kompetensi',D.Kompetensi.length,'fa-star-and-crescent'],['Sikap',sikapGroups().length,'fa-hand-holding-heart'],['Rapor Diarsipkan',D.Arsip.length,'fa-box-archive']];
  $('view').innerHTML=head('fa-gauge-high','Dashboard')+
  `<div class="glass card" style="background:linear-gradient(120deg,rgba(15,122,74,.92),rgba(34,197,94,.75));color:#fff"><h3 style="color:#fff;font-size:18px">Assalamu'alaikum, ${esc(S.user.nama)}</h3><div>Selamat datang di E-Rapor Sikap &amp; Keagamaan ${esc($('snama').textContent)}. Tahun pelajaran aktif: <b>${esc(aktifTh()||'belum diatur')}</b>.</div></div>
  <div class="grid">${st.map(s=>`<div class="stat"><i class="fa-solid ${s[2]}"></i><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>
@@ -251,6 +252,7 @@ function dash(){
 /* ---------- CRUD master (data lokal, simpan ke server di latar) ---------- */
 function master(k){$('view').innerHTML=head((MENU.find(m=>m[0]==k)||[])[2]||'fa-users',MASTER[k].title)+`<div class="glass card" id="c_${k}"></div>`;crud(k)}
 function crud(k){
+ if(k=='Sikap')return crudSikap();
  const el=$('c_'+k);if(!el)return;
  const cf=MASTER[k],data=D[k],adm=S.user.role=='admin',cols=cf.cols.filter(c=>c[2]!='pw');
  el.innerHTML=`<div class="fl" style="margin-bottom:12px"><h3 style="margin:0;flex:1">${cf.title} <span class="pill">${data.length}</span></h3>
@@ -263,7 +265,6 @@ function crud(k){
 }
 function crudFilter(i,k){const q=i.value.toLowerCase();document.querySelectorAll('#t_'+k+' tr:not(:first-child)').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')}
 function frm(k,id){
- if(k=='Sikap'&&!id)return frmSikap();
  const cf=MASTER[k],r=D[k].find(x=>x.id==id)||{};
  $('mb').className='mb';
  $('mb').innerHTML=`<h3>${id?'Ubah':'Tambah'} ${cf.title}</h3>`+cf.cols.map(c=>{
@@ -287,35 +288,54 @@ async function simpan(k,id){
 }
 async function hapus(k,id){if(!confirm('Hapus data ini?'))return;await run('del',{t:k,id});D[k]=D[k].filter(x=>x.id!=id);toast('Data dihapus');crud(k)}
 
-/* ---------- Butir Sikap: satu sikap, banyak butir ---------- */
-function frmSikap(){
- const asp=[...new Set(D.Sikap.map(x=>x.aspek).filter(Boolean))];
- $('mb').className='mb';
- $('mb').innerHTML=`<h3>Tambah Butir Sikap</h3>
- <label>Sikap (mis. Spiritual, Sosial)</label>
- <input id="f_aspek" list="dl_aspek" autocomplete="off" placeholder="Ketik baru atau pilih yang sudah ada">
- <datalist id="dl_aspek">${asp.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
- <label>Butir Sikap <span style="font-weight:500">(bisa lebih dari satu)</span></label>
- <div id="bl"></div>
- <button class="btn sm gold" type="button" onclick="addButir()" style="margin-top:8px"><i class="fa-solid fa-plus"></i> Tambah butir</button>
- <div style="margin-top:18px;text-align:right"><button class="btn gray" onclick="closeM()">Batal</button> <button class="btn" id="sbtn" onclick="simpanSikap()"><i class="fa-solid fa-floppy-disk"></i> Simpan</button></div>`;
- addButir(false);openM();
+/* ---------- Sikap & Indikator: 1 sikap memuat beberapa indikator ---------- */
+const sikapGroups=()=>{const m=new Map();D.Sikap.forEach(x=>{const a=String(x.aspek||'').trim(),k=a.toLowerCase();if(!m.has(k))m.set(k,{aspek:a,items:[]});m.get(k).items.push(x)});return [...m.values()]};
+function crudSikap(){
+ const el=$('c_Sikap');if(!el)return;
+ const G=sikapGroups(),adm=S.user.role=='admin';
+ el.innerHTML=`<div class="fl" style="margin-bottom:12px"><h3 style="margin:0;flex:1">Daftar Sikap <span class="pill">${G.length}</span></h3>
+ <div style="max-width:220px"><input placeholder="Cari…" oninput="crudFilter(this,'Sikap')"></div>
+ <button class="btn gold" onclick="tplMaster('Sikap')"><i class="fa-solid fa-file-arrow-down"></i> Template Excel</button>${adm?` <button class="btn gold" onclick="impMModal('Sikap')"><i class="fa-solid fa-file-import"></i> Impor Excel</button> <button class="btn" onclick="frmSikap('')"><i class="fa-solid fa-plus"></i> Tambah</button>`:''}</div>
+ <div class="tw"><table id="t_Sikap"><tr><th>No</th><th style="width:34%">Sikap</th><th>Indikator</th>${adm?'<th style="width:100px">Aksi</th>':''}</tr>
+ ${G.map((g,i)=>`<tr><td>${i+1}</td><td><b>${esc(g.aspek)}</b><br><span class="pill">${g.items.length} indikator</span></td><td><ol style="margin:0;padding-left:18px">${g.items.map(m=>`<li>${esc(m.butir)}</li>`).join('')}</ol></td>${adm?`<td><button class="btn sm gold" onclick="frmSikap(${i})"><i class="fa-solid fa-pen"></i></button> <button class="btn sm red" onclick="hapusSikap(${i})"><i class="fa-solid fa-trash"></i></button></td>`:''}</tr>`).join('')||`<tr><td colspan="4" class="empty">Belum ada data.${adm?' Klik Tambah untuk mulai.':''}</td></tr>`}</table></div>`;
 }
-function addButir(fokus=true){
- const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-bottom:6px';
- d.innerHTML=`<input class="bt" placeholder="Tulis butir sikap…" onkeydown="if(event.key=='Enter'){event.preventDefault();addButir()}"><button class="btn sm red" type="button" title="Hapus baris" onclick="if(document.querySelectorAll('#bl>div').length>1)this.parentNode.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+function frmSikap(gi){
+ const g=gi===''?null:sikapGroups()[gi];
+ $('mb').className='mb';
+ $('mb').innerHTML=`<h3>${g?'Ubah':'Tambah'} Sikap &amp; Indikator</h3>
+ <label>Nama Sikap (mis. Keimanan dan Ketakwaan terhadap Tuhan YME)</label>
+ <input id="f_aspek" value="${g?esc(g.aspek):''}" autocomplete="off">
+ <label>Indikator <span style="font-weight:500">(bisa lebih dari satu)</span></label>
+ <div id="bl"></div>
+ <button class="btn sm gold" type="button" onclick="addButir()" style="margin-top:8px"><i class="fa-solid fa-plus"></i> Tambah indikator</button>
+ <div style="margin-top:18px;text-align:right"><button class="btn gray" onclick="closeM()">Batal</button> <button class="btn" id="sbtn" onclick="simpanSikap(${g?gi:"''"})"><i class="fa-solid fa-floppy-disk"></i> Simpan</button></div>`;
+ if(g)g.items.forEach(m=>addButir(false,m.butir,m.id));else addButir(false);
+ openM();
+}
+function addButir(fokus=true,val='',id=''){
+ const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-bottom:6px';d.dataset.id=id;
+ d.innerHTML=`<input class="bt" value="${esc(val)}" placeholder="Tulis indikator…" onkeydown="if(event.key=='Enter'){event.preventDefault();addButir()}"><button class="btn sm red" type="button" title="Hapus baris" onclick="if(document.querySelectorAll('#bl>div').length>1)this.parentNode.remove()"><i class="fa-solid fa-xmark"></i></button>`;
  $('bl').appendChild(d);if(fokus)d.querySelector('input').focus();
 }
-async function simpanSikap(){
- const aspek=$('f_aspek').value.trim(),list=[...document.querySelectorAll('#mb .bt')].map(x=>x.value.trim()).filter(Boolean);
+function dropNilaiSikap(gone){if(gone&&gone.length)D.Nilai=D.Nilai.filter(n=>!(n.jenis=='sikap'&&gone.includes(n.itemId)))}
+async function simpanSikap(gi){
+ const g=gi===''?null:sikapGroups()[gi],aspek=$('f_aspek').value.trim();
+ const list=[...document.querySelectorAll('#bl>div')].map(d=>({id:d.dataset.id||'',butir:d.querySelector('.bt').value.trim()})).filter(x=>x.butir);
  if(!aspek)return toast('Nama sikap wajib diisi',1);
- if(!list.length)return toast('Isi minimal satu butir sikap',1);
+ if(!list.length)return toast('Isi minimal satu indikator',1);
+ if(g){const keep=new Set(list.map(x=>x.id)),rm=g.items.filter(m=>!keep.has(m.id)).length;if(rm&&!confirm(rm+' indikator akan dihapus beserta nilainya. Lanjutkan?'))return}
  $('sbtn').disabled=true;
- try{
-  const r=await run('saveButir',{aspek,list});
-  D.Sikap=r.list;closeM();
-  toast(`${r.baru} butir tersimpan`+(r.lewat?` (${r.lewat} sudah ada, dilewati)`:''));crud('Sikap');
- }catch(e){$('sbtn').disabled=false}
+ try{const r=await run('saveSikap',{old:g?g.aspek:'',aspek,list});D.Sikap=r.list;dropNilaiSikap(r.gone);closeM();toast('Sikap tersimpan');crud('Sikap')}
+ catch(e){$('sbtn').disabled=false}
+}
+async function hapusSikap(gi){
+ const g=sikapGroups()[gi];if(!g||!confirm('Hapus sikap "'+g.aspek+'" beserta '+g.items.length+' indikator dan nilainya?'))return;
+ const r=await run('delSikap',{aspek:g.aspek});D.Sikap=r.list;dropNilaiSikap(r.gone);toast('Sikap dihapus');crud('Sikap');
+}
+function sikapTab(i){
+ const G=sikapGroups();if(!G[i])return;S.sikapTab=G[i].aspek;
+ document.querySelectorAll('#nbox .tp').forEach(p=>p.style.display=p.dataset.tab==i?'block':'none');
+ document.querySelectorAll('#nbox .tb').forEach((b,x)=>b.classList.toggle('on',x==i));
 }
 
 /* ---------- Siswa: template & impor Excel ---------- */
@@ -350,14 +370,14 @@ async function impGo(){
 function tplMaster(k){
  if(typeof XLSX=='undefined')return toast('Pustaka Excel belum termuat, coba lagi',1);
  const kl=(D.Kelas[0]||{}).nama||'VII';
- const aoa=k=='Sikap'?[['Aspek','Butir Sikap'],['Spiritual','Berdoa sebelum dan sesudah kegiatan'],['Sosial','Jujur dalam perkataan dan perbuatan']]:[['Kompetensi','Kelas'],['Praktik Wudhu','Semua'],['Praktik Shalat',kl]];
- const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=k=='Sikap'?[{wch:20},{wch:50}]:[{wch:36},{wch:24}];
+ const aoa=k=='Sikap'?[['Sikap','Indikator'],['Keimanan dan Ketakwaan terhadap Tuhan YME','Keaktifan sholat berjamaah'],['Keimanan dan Ketakwaan terhadap Tuhan YME','Kekhusyuan ibadah'],['Akhlak Mulia','Jujur dalam perkataan dan perbuatan']]:[['Kompetensi','Kelas'],['Praktik Wudhu','Semua'],['Praktik Shalat',kl]];
+ const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=k=='Sikap'?[{wch:44},{wch:50}]:[{wch:36},{wch:24}];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,MASTER[k].title.slice(0,30));
  XLSX.writeFile(wb,'Template_'+MASTER[k].title.replace(/ /g,'_')+'.xlsx');
 }
 function impMModal(k){
  S.impM={k:k,list:[]};$('mb').className='mb wide';
- const info=k=='Sikap'?'Gunakan template (kolom: Aspek, Butir Sikap). Butir yang sudah ada dilewati.':'Gunakan template (kolom: Kompetensi, Kelas). Isi kolom Kelas dengan <b>Semua</b> atau nama kelas dipisah koma (mis. VII, VIII). Kompetensi dengan nama yang sama akan diperbarui kelasnya.';
+ const info=k=='Sikap'?'Gunakan template (kolom: Sikap, Indikator). Satu sikap bisa punya banyak indikator: tulis nama sikap yang sama pada beberapa baris. Indikator yang sudah ada dilewati.':'Gunakan template (kolom: Kompetensi, Kelas). Isi kolom Kelas dengan <b>Semua</b> atau nama kelas dipisah koma (mis. VII, VIII). Kompetensi dengan nama yang sama akan diperbarui kelasnya.';
  $('mb').innerHTML=`<h3>Impor ${MASTER[k].title} dari Excel</h3><p style="font-size:13px;color:var(--mu)">${info}</p><input type="file" accept=".xlsx,.xls,.csv" onchange="impMFile(this)"><div id="ipv"></div>
  <div style="margin-top:16px;text-align:right"><button class="btn gray" onclick="closeM()">Batal</button> <button class="btn" id="ibtn" disabled onclick="impMGo()"><i class="fa-solid fa-file-import"></i> Impor sekarang</button></div>`;
  openM();
@@ -367,8 +387,8 @@ function impMFile(inp){
  r.onload=e=>{
   const wb=XLSX.read(e.target.result,{type:'array'}),js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});
   const g=(o,ks)=>{for(const x in o)if(ks.includes(nk(x)))return String(o[x]).trim();return ''};
-  S.impM.list=js.map(o=>k=='Sikap'?{aspek:g(o,['aspek','sikap']),butir:g(o,['butirsikap','butir'])}:{nama:g(o,['kompetensi','namakompetensi','nama']),kelas:g(o,['kelas']).split(/[,;]/).map(x=>x.trim()).filter(Boolean).join(',')||'Semua'}).filter(o=>k=='Sikap'?o.aspek&&o.butir:o.nama);
-  const cols=k=='Sikap'?[['aspek','Aspek'],['butir','Butir Sikap']]:[['nama','Kompetensi'],['kelas','Kelas']],L=S.impM.list;
+  S.impM.list=js.map(o=>k=='Sikap'?{aspek:g(o,['aspek','sikap']),butir:g(o,['indikator','indikatorsikap','butirsikap','butir'])}:{nama:g(o,['kompetensi','namakompetensi','nama']),kelas:g(o,['kelas']).split(/[,;]/).map(x=>x.trim()).filter(Boolean).join(',')||'Semua'}).filter(o=>k=='Sikap'?o.aspek&&o.butir:o.nama);
+  const cols=k=='Sikap'?[['aspek','Sikap'],['butir','Indikator']]:[['nama','Kompetensi'],['kelas','Kelas']],L=S.impM.list;
   $('ipv').innerHTML=L.length?`<p><b>${L.length}</b> baris terbaca. Pratinjau:</p><div class="tw" style="max-height:240px"><table><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${L.slice(0,8).map(o=>`<tr>${cols.map(c=>`<td>${esc(o[c[0]])}</td>`).join('')}</tr>`).join('')}</table></div>`:'<div class="empty">Tidak ada data terbaca. Pastikan memakai template.</div>';
   $('ibtn').disabled=!L.length;
  };r.readAsArrayBuffer(f);
@@ -428,13 +448,22 @@ function renderNilai(j){
   if(c.sub)return c.sub.map(x=>fld(s,i.id,x,v)).join('');
   if(c.num)return `<td><input type="number" min="0" max="100" data-s="${s}" data-i="${i.id}" data-f="nilai" value="${esc(v.nilai)}" style="width:80px"></td>`;
   return `<td><div class="abc"><input type="hidden" data-s="${s}" data-i="${i.id}" data-f="nilai" value="${esc(v.nilai)}">${['A','B','C','D','E'].map(l=>`<label><input type="checkbox" data-l="${l}" ${v.nilai==l?'checked':''} onclick="pickAbc(this,'${l}')">${l}</label>`).join('')}</div></td>`};
+ const build=its=>{
  let th;
  if(c.cols)th='<tr><th>No</th><th class="stk">Nama Siswa</th>'+c.cols.map(x=>`<th>${x[1]}</th>`).join('')+`<th>${c.note}</th></tr>`;
- else if(c.sub)th='<tr><th rowspan="2">No</th><th rowspan="2" class="stk">Nama Siswa</th>'+items.map(i=>`<th colspan="${c.sub.length}" style="text-align:center">${esc(i[c.lbl])}</th>`).join('')+'</tr><tr>'+items.map(()=>c.sub.map(x=>`<th style="top:37px">${x[1]}</th>`).join('')).join('')+'</tr>';
- else th='<tr><th>No</th><th class="stk">Nama Siswa</th>'+items.map(i=>`<th>${esc(i[c.lbl])}${j=='sikap'?'<br><small style="font-weight:500">'+esc(i.aspek)+'</small>':''}</th>`).join('')+'</tr>';
+ else if(c.sub)th='<tr><th rowspan="2">No</th><th rowspan="2" class="stk">Nama Siswa</th>'+its.map(i=>`<th colspan="${c.sub.length}" style="text-align:center">${esc(i[c.lbl])}</th>`).join('')+'</tr><tr>'+its.map(()=>c.sub.map(x=>`<th style="top:37px">${x[1]}</th>`).join('')).join('')+'</tr>';
+ else th='<tr><th>No</th><th class="stk">Nama Siswa</th>'+its.map(i=>`<th>${esc(i[c.lbl])}</th>`).join('')+'</tr>';
+ return `<div class="tw"><table>${th}${ss.map((s,n)=>`<tr><td>${n+1}</td><td class="stk">${esc(s.nama)}</td>${c.cols?cell(s.id,{id:'T'}):its.map(i=>cell(s.id,i)).join('')}</tr>`).join('')}</table></div>`;
+ };
+ let body;
+ if(j=='sikap'){
+  const G=sikapGroups();if(!G.find(g=>g.aspek==S.sikapTab))S.sikapTab=G[0].aspek;
+  body=`<div class="tabs">${G.map((g,i)=>`<button type="button" class="tb ${g.aspek==S.sikapTab?'on':''}" onclick="sikapTab(${i})">${esc(g.aspek)} <span class="pill">${g.items.length}</span></button>`).join('')}</div>`+
+   G.map((g,i)=>`<div class="tp" data-tab="${i}" style="display:${g.aspek==S.sikapTab?'block':'none'}">${build(g.items)}</div>`).join('');
+ }else body=build(items);
  const tools=c.tpl?`<button class="btn gold" onclick="tplNilai('${j}')"><i class="fa-solid fa-file-arrow-down"></i> Template Excel</button> <button class="btn gold" onclick="$('nfile').click()"><i class="fa-solid fa-file-import"></i> Impor Excel</button><input type="file" id="nfile" accept=".xlsx,.xls,.csv" style="display:none" onchange="impNilai('${j}',this)">`:'';
  $('nbox').innerHTML=`<div class="fl" style="margin-bottom:10px"><h3 style="margin:0;flex:1">Kelas ${esc(f.kelas)} · Semester ${f.sem} · ${esc(f.th)}</h3>${tools}<button class="btn" id="nsave" onclick="saveNilai('${j}')"><i class="fa-solid fa-floppy-disk"></i> Simpan semua nilai</button></div>
- <div class="tw"><table>${th}${ss.map((s,n)=>`<tr><td>${n+1}</td><td class="stk">${esc(s.nama)}</td>${c.sub?items.map(i=>cell(s.id,i)).join(''):(c.cols?cell(s.id,{id:'T'}):items.map(i=>cell(s.id,i)).join(''))}</tr>`).join('')}</table></div>
+ ${body}
  ${c.abc?'<p style="font-size:12px;color:var(--mu)">Centang satu: A = Sangat Baik · B = Baik · C = Cukup · D = Kurang · E = Sangat Kurang (klik lagi untuk mengosongkan)</p>':''}`;
 }
 function pickAbc(cb,l){
@@ -469,7 +498,7 @@ function nilaiCols(j){
 function tplNilai(j){
  if(typeof XLSX=='undefined')return toast('Pustaka Excel belum termuat, coba lagi',1);
  const c=NILAI[j],f=S.f,ss=D.Siswa.filter(s=>s.kelas==f.kelas),cl=nilaiCols(j);
- if(!cl.length)return toast('Belum ada data (mapel/butir/kompetensi) untuk kelas ini',1);
+ if(!cl.length)return toast('Belum ada data (mapel/indikator/kompetensi) untuk kelas ini',1);
  const aoa=[['NIS','Nama Siswa',...cl.map(x=>x.lb)]].concat(ss.map(s=>[s.nis,s.nama,...cl.map(()=>'')]));
  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:12},{wch:32},...cl.map(x=>({wch:x.fd=='ket'?36:Math.max(14,x.lb.length+2)}))];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,c.title.slice(0,30));
@@ -514,7 +543,7 @@ function raporHtml(s,sem,th){
  const tb=(h,b)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${b}</table>`;
  const fm=v=>v===''||v==null||isNaN(v)?'-':v+' ('+pred(+v)+')';
  const one=j=>{const n=g(j,'T'),c2=NILAI[j];return tb([...c2.cols.map(x=>x[1]),c2.note],'<tr>'+[...c2.cols.map(x=>x[2]=='t'?(n[x[0]]||'-'):fm(n[x[0]])),n.ket||'-'].map(x=>`<td>${esc(x)}</td>`).join('')+'</tr>')};
- let no=0;const sk=D.Sikap.map(m=>{const n=g('sikap',m.id);return row([++no,m.aspek,m.butir,lab(n.nilai)])}).join('');
+ let no=0;const sk=sikapGroups().map(gr=>gr.items.map((m,i)=>{const n=g('sikap',m.id);return '<tr>'+(i?'':`<td class="c" rowspan="${gr.items.length}">${++no}</td><td rowspan="${gr.items.length}">${esc(gr.aspek)}</td>`)+`<td>${esc(m.butir)}</td><td>${esc(lab(n.nilai))}</td></tr>`}).join('')).join('');
  no=0;const dn=D.Diniyah.filter(m=>tampil(m,s.kelas)).map(m=>{const n=g('diniyah',m.id);return row([++no,m.nama,fm(n.v1),fm(n.v2),fm(n.v3)])}).join('');
  no=0;const kp=D.Kompetensi.filter(m=>tampil(m,s.kelas)).map(m=>{const n=g('kompetensi',m.id);return row([++no,m.nama,lab(n.nilai)])}).join('');
  const tgl=(c.tempat?esc(c.tempat)+', ':'')+esc(idDate(c['tgl'+sem]));
@@ -527,7 +556,7 @@ function raporHtml(s,sem,th){
  <div class="kop">${c.logo?`<img src="${c.logo}">`:''}<div><h2>${esc(c.nama||'SMP Islam Terpadu Al Mubarok')}</h2><p>${esc(c.alamat)}</p></div></div>
  <h1>LAPORAN HASIL BELAJAR SIKAP DAN KEAGAMAAN</h1>
  <table class="id"><tr><td>Nama</td><td>: <b>${esc(s.nama)}</b></td><td>Kelas</td><td>: ${esc(s.kelas)}</td></tr><tr><td>NIS / NISN</td><td>: ${esc(s.nis)} / ${esc(s.nisn)}</td><td>Semester</td><td>: ${sem}</td></tr><tr><td></td><td></td><td>Tahun Pelajaran</td><td>: ${esc(th)}</td></tr></table>
- <h3>A. Sikap</h3>${tb(['No','Sikap','Butir Sikap','Predikat'],sk)}
+ <h3>A. Sikap</h3>${tb(['No','Sikap','Indikator','Predikat'],sk)}
  <h3>B. Tahfidz</h3>${one('tahfidz')}<h3>C. Tahsin</h3>${one('tahsin')}
  <h3>D. Mata Pelajaran Diniyah</h3>${tb(['No','Mata Pelajaran','Mafhum','Membaca','Menulis'],dn)}
  <h3>E. Kompetensi Keagamaan</h3>${tb(['No','Kompetensi','Predikat'],kp)}
