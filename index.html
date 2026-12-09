@@ -153,6 +153,7 @@ td input,td select{padding:6px 8px}.fl{display:flex;gap:10px;flex-wrap:wrap;alig
 <script>
 const $=id=>document.getElementById(id);
 const S={token:'',user:null,f:{},cur:'',refresh:null};let D={},pend=0;
+const urutSiswa=()=>{if(D.Siswa)D.Siswa.sort((a,b)=>String(a.nama||'').trim().localeCompare(String(b.nama||'').trim(),'id',{sensitivity:'base',numeric:true}))};
 const msg=e=>String(e&&e.message||e).replace('Error: ','');
 const done=()=>{if(--pend<=0)$('bar').style.display='none'};
 /* URL Web App Apps Script (hasil Deploy > Web app, berakhiran /exec) */
@@ -179,7 +180,7 @@ function doLogin(){
  const b=$('lbtn'),old=b.innerHTML;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Memuat data…';
  showLd(['Memverifikasi akun…','Memuat data siswa…','Memuat data nilai…','Menyiapkan tampilan…']);
  rpc('login',[$('lu').value.trim(),$('lp').value]).then(r=>{
-  S.token=r.token;S.user=r.user;D=r.db;
+  S.token=r.token;S.user=r.user;D=r.db;urutSiswa();
   $('login').style.display='none';$('app').style.display='block';$('uname').textContent=r.user.nama;
   $('slogo').innerHTML=logoHtml(D.cfg.logo);$('snama').textContent=$('fnama').textContent=D.cfg.nama||'SMP Islam Terpadu Al Mubarok';
   buildNav();try{history.replaceState({k:'dash'},'')}catch(e){}go('dash',true);hideLd();
@@ -283,6 +284,7 @@ async function simpan(k,id){
  $('sbtn').disabled=true;
  try{const r=await run('save',{t:k,o});
   if(r.list)D[k]=r.list;else{const i=D[k].findIndex(x=>x.id==r.o.id);if(i>=0)D[k][i]=r.o;else D[k].push(r.o)}
+  if(k=='Siswa')urutSiswa();
   closeM();toast('Data tersimpan');crud(k);
  }catch(e){$('sbtn').disabled=false}
 }
@@ -363,7 +365,7 @@ function impFile(inp){
 }
 async function impGo(){
  $('ibtn').disabled=true;$('ibtn').innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Mengimpor…';
- try{const r=await run('importSiswa',{list:S.imp});D.Siswa=r.siswa;D.Kelas=r.kelas;closeM();toast(`Impor selesai: ${r.baru} baru, ${r.ubah} diperbarui`);crud('Siswa')}catch(e){$('ibtn').disabled=false;$('ibtn').textContent='Impor sekarang'}
+ try{const r=await run('importSiswa',{list:S.imp});D.Siswa=r.siswa;urutSiswa();D.Kelas=r.kelas;closeM();toast(`Impor selesai: ${r.baru} baru, ${r.ubah} diperbarui`);crud('Siswa')}catch(e){$('ibtn').disabled=false;$('ibtn').textContent='Impor sekarang'}
 }
 
 /* ---------- Butir Sikap & Kompetensi: template & impor Excel ---------- */
