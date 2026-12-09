@@ -263,6 +263,7 @@ function crud(k){
 }
 function crudFilter(i,k){const q=i.value.toLowerCase();document.querySelectorAll('#t_'+k+' tr:not(:first-child)').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')}
 function frm(k,id){
+ if(k=='Sikap'&&!id)return frmSikap();
  const cf=MASTER[k],r=D[k].find(x=>x.id==id)||{};
  $('mb').className='mb';
  $('mb').innerHTML=`<h3>${id?'Ubah':'Tambah'} ${cf.title}</h3>`+cf.cols.map(c=>{
@@ -285,6 +286,37 @@ async function simpan(k,id){
  }catch(e){$('sbtn').disabled=false}
 }
 async function hapus(k,id){if(!confirm('Hapus data ini?'))return;await run('del',{t:k,id});D[k]=D[k].filter(x=>x.id!=id);toast('Data dihapus');crud(k)}
+
+/* ---------- Butir Sikap: satu sikap, banyak butir ---------- */
+function frmSikap(){
+ const asp=[...new Set(D.Sikap.map(x=>x.aspek).filter(Boolean))];
+ $('mb').className='mb';
+ $('mb').innerHTML=`<h3>Tambah Butir Sikap</h3>
+ <label>Sikap (mis. Spiritual, Sosial)</label>
+ <input id="f_aspek" list="dl_aspek" autocomplete="off" placeholder="Ketik baru atau pilih yang sudah ada">
+ <datalist id="dl_aspek">${asp.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
+ <label>Butir Sikap <span style="font-weight:500">(bisa lebih dari satu)</span></label>
+ <div id="bl"></div>
+ <button class="btn sm gold" type="button" onclick="addButir()" style="margin-top:8px"><i class="fa-solid fa-plus"></i> Tambah butir</button>
+ <div style="margin-top:18px;text-align:right"><button class="btn gray" onclick="closeM()">Batal</button> <button class="btn" id="sbtn" onclick="simpanSikap()"><i class="fa-solid fa-floppy-disk"></i> Simpan</button></div>`;
+ addButir(false);openM();
+}
+function addButir(fokus=true){
+ const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-bottom:6px';
+ d.innerHTML=`<input class="bt" placeholder="Tulis butir sikap…" onkeydown="if(event.key=='Enter'){event.preventDefault();addButir()}"><button class="btn sm red" type="button" title="Hapus baris" onclick="if(document.querySelectorAll('#bl>div').length>1)this.parentNode.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+ $('bl').appendChild(d);if(fokus)d.querySelector('input').focus();
+}
+async function simpanSikap(){
+ const aspek=$('f_aspek').value.trim(),list=[...document.querySelectorAll('#mb .bt')].map(x=>x.value.trim()).filter(Boolean);
+ if(!aspek)return toast('Nama sikap wajib diisi',1);
+ if(!list.length)return toast('Isi minimal satu butir sikap',1);
+ $('sbtn').disabled=true;
+ try{
+  const r=await run('saveButir',{aspek,list});
+  D.Sikap=r.list;closeM();
+  toast(`${r.baru} butir tersimpan`+(r.lewat?` (${r.lewat} sudah ada, dilewati)`:''));crud('Sikap');
+ }catch(e){$('sbtn').disabled=false}
+}
 
 /* ---------- Siswa: template & impor Excel ---------- */
 function tplSiswa(){
