@@ -101,6 +101,7 @@ td input,td select{padding:6px 8px}.fl{display:flex;gap:10px;flex-wrap:wrap;alig
 }
 @media(max-width:600px){.tiles{grid-template-columns:repeat(3,1fr)}}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.tb{border:1.5px solid #c9e8d6;background:#fff;color:var(--g1);font:600 12.5px 'Plus Jakarta Sans';padding:8px 14px;border-radius:12px;cursor:pointer;text-align:left}.tb:hover{border-color:var(--g3)}.tb.on{color:#fff;border-color:transparent;background:linear-gradient(180deg,#34d27b,#0f7a4a);box-shadow:0 4px 12px rgba(15,122,74,.3)}
+.prow{cursor:pointer;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.7);border:1px solid #d5efe0;transition:.15s}.prow:hover{border-color:var(--g3);transform:translateY(-1px)}.ph{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--g1)}.ph i{color:var(--g2);margin-right:4px}.pbar{height:9px;background:#e1f3e8;border-radius:99px;overflow:hidden;margin:7px 0 4px}.pbar i{display:block;height:100%;border-radius:99px;background:#22c55e}.pbar i.lo,.pmini i.lo{background:#f59e0b}.pbar i.mid{background:#84cc16}.pbar i.ok{background:linear-gradient(90deg,#22c55e,#0f7a4a)}.prow small{font-size:11px;color:var(--mu)}.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.ptl{margin:16px 0 8px;font-size:11px;letter-spacing:.08em;color:var(--g2);text-transform:uppercase}.pmini{height:6px;background:#e1f3e8;border-radius:99px;overflow:hidden;margin-bottom:3px;min-width:56px}.pmini i{display:block;height:100%;background:#22c55e}
 </style></head><body>
 <div id="bar"></div>
 <div id="ld"><div class="ldr"><i class="fa-solid fa-mosque"></i></div><div class="ldt" id="ldt">Memuat aplikasi…</div><div class="ldb"></div></div>
@@ -242,12 +243,55 @@ function fchg(){S.f={kelas:$('fk').value,sem:$('fs').value,th:$('ft').value};S.r
 
 /* ---------- Dashboard ---------- */
 function dash(){
+ const f=S.f;f.sem=f.sem||'1';if(!D.Tahun.find(t=>t.nama==f.th))f.th=aktifTh();
  const cnt=j=>D.Nilai.filter(n=>n.jenis==j).length;
  const st=[['Siswa',D.Siswa.length,'fa-user-graduate'],['Kelas',D.Kelas.length,'fa-school'],['Mapel Diniyah',D.Diniyah.length,'fa-mosque'],['Kompetensi',D.Kompetensi.length,'fa-star-and-crescent'],['Sikap',sikapGroups().length,'fa-hand-holding-heart'],['Rapor Diarsipkan',D.Arsip.length,'fa-box-archive']];
+ const P=progres(f.sem,f.th),pc=(a,b)=>b?Math.round(a*100/b):0,cl=(p,e)=>!e?'':p>=100?'ok':p>=50?'mid':'lo';
+ const row=(ic,label,fl,ex,txt,key)=>{const p=pc(fl,ex);return `<div class="prow" onclick="go('${key}')" title="Buka menu"><div class="ph"><span><i class="fa-solid ${ic}"></i> ${label}</span><b>${ex?p+'%':'–'}</b></div><div class="pbar"><i class="${cl(p,ex)}" style="width:${ex?p:0}%"></i></div><small>${txt}</small></div>`};
+ const lengkap=s=>['nis','nisn','nama','kelas','jk'].every(k=>String(s[k]||'').trim());
+ const ind=D.Sikap.length,sg=sikapGroups().length;
+ const master=[
+  row('fa-user-graduate','Data Siswa',D.Siswa.filter(lengkap).length,D.Siswa.length,`${D.Siswa.filter(lengkap).length} dari ${D.Siswa.length} siswa berdata lengkap (NIS, NISN, JK, kelas)`,'Siswa'),
+  row('fa-school','Kelas &amp; Wali Kelas',D.Kelas.filter(k=>String(k.wali||'').trim()).length,D.Kelas.length,`${D.Kelas.filter(k=>String(k.wali||'').trim()).length} dari ${D.Kelas.length} kelas sudah punya wali`,'ref'),
+  row('fa-mosque','Mapel Diniyah',D.Diniyah.length?1:0,1,D.Diniyah.length?`${D.Diniyah.length} mapel terdaftar`:'Belum ada mapel','Diniyah'),
+  row('fa-star-and-crescent','Kompetensi Keagamaan',D.Kompetensi.length?1:0,1,D.Kompetensi.length?`${D.Kompetensi.length} kompetensi terdaftar`:'Belum ada kompetensi','Kompetensi'),
+  row('fa-hand-holding-heart','Indikator Sikap',ind?1:0,1,ind?`${sg} sikap · ${ind} indikator`:'Belum ada sikap','Sikap')].join('');
+ const keys=Object.keys(NILAI);let tf=0,te=0;keys.forEach(k=>{tf+=P[k].f;te+=P[k].e});
+ const nilai=keys.map(k=>row(NILAI[k].icon,NILAI[k].title.replace('Nilai ',''),P[k].f,P[k].e,P[k].e?`${P[k].f} dari ${P[k].e} isian terisi`:'Belum ada siswa/data pendukung','n:'+k)).join('');
+ const arsip=row('fa-box-archive','Rapor Diarsipkan',P.arsip.f,P.arsip.e,P.arsip.e?`${P.arsip.f} dari ${P.arsip.e} siswa sudah diarsipkan`:'Belum ada siswa','arsip');
+ const op=pc(tf,te),cell=x=>{const p=pc(x.f,x.e);return x.e?`<td><div class="pmini"><i class="${cl(p,x.e)}" style="width:${p}%"></i></div>${p}%</td>`:'<td>–</td>'};
+ const kr=D.Kelas.map(k=>`<tr><td><b>${esc(k.nama)}</b></td><td>${D.Siswa.filter(s=>s.kelas==k.nama).length}</td>${keys.map(j=>cell(P[j].k[k.nama])).join('')}${cell(P.arsip.k[k.nama])}</tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada kelas.</td></tr>';
  $('view').innerHTML=head('fa-gauge-high','Dashboard')+
  `<div class="glass card" style="background:linear-gradient(120deg,rgba(15,122,74,.92),rgba(34,197,94,.75));color:#fff"><h3 style="color:#fff;font-size:18px">Assalamu'alaikum, ${esc(S.user.nama)}</h3><div>Selamat datang di E-Rapor Sikap &amp; Keagamaan ${esc($('snama').textContent)}. Tahun pelajaran aktif: <b>${esc(aktifTh()||'belum diatur')}</b>.</div></div>
  <div class="grid">${st.map(s=>`<div class="stat"><i class="fa-solid ${s[2]}"></i><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>
- <div class="glass card"><h3><i class="fa-solid fa-chart-simple"></i> Jumlah data nilai terinput</h3><div class="grid" style="margin:0">${Object.keys(NILAI).map(k=>`<div class="glass" style="padding:14px"><i class="fa-solid ${NILAI[k].icon}" style="color:var(--g2)"></i> ${NILAI[k].title}<br><b style="font-size:22px">${cnt(k)}</b></div>`).join('')}</div></div>`;
+ <div class="glass card"><div class="fl" style="margin-bottom:12px"><h3 style="margin:0;flex:1"><i class="fa-solid fa-bars-progress"></i> Progres Kerja</h3>
+  <div><label>Semester</label><select id="ds" onchange="dchg()"><option ${f.sem==1?'selected':''}>1</option><option ${f.sem==2?'selected':''}>2</option></select></div>
+  <div><label>Tahun Pelajaran</label><select id="dt" onchange="dchg()">${optK(D.Tahun,'nama',f.th)}</select></div></div>
+  <div class="prow" style="cursor:default;margin-bottom:14px"><div class="ph"><span><i class="fa-solid fa-flag-checkered"></i> Keseluruhan input nilai (semua kelas)</span><b>${te?op+'%':'–'}</b></div><div class="pbar"><i class="${cl(op,te)}" style="width:${te?op:0}%"></i></div><small>${te?`${tf} dari ${te} isian nilai sudah terisi`:'Belum ada data untuk dihitung'} · Klik salah satu kartu di bawah untuk membuka menunya</small></div>
+  <h4 class="ptl">Tahap 1 · Data Master</h4><div class="pgrid">${master}</div>
+  <h4 class="ptl">Tahap 2 · Input Nilai</h4><div class="pgrid">${nilai}</div>
+  <h4 class="ptl">Tahap 3 · Arsip Rapor</h4><div class="pgrid">${arsip}</div></div>
+ <div class="glass card"><h3><i class="fa-solid fa-table-list"></i> Progres per Kelas</h3><div class="tw"><table><tr><th>Kelas</th><th>Siswa</th>${keys.map(k=>`<th>${NILAI[k].title.replace('Nilai ','').replace('Kompetensi Keagamaan','Kompetensi')}</th>`).join('')}<th>Arsip</th></tr>${kr}</table></div></div>
+ <div class="glass card"><h3><i class="fa-solid fa-chart-simple"></i> Jumlah data nilai terinput</h3><div class="grid" style="margin:0">${keys.map(k=>`<div class="glass" style="padding:14px"><i class="fa-solid ${NILAI[k].icon}" style="color:var(--g2)"></i> ${NILAI[k].title}<br><b style="font-size:22px">${cnt(k)}</b></div>`).join('')}</div></div>`;
+}
+function dchg(){S.f.sem=$('ds').value;S.f.th=$('dt').value;dash()}
+/* Hitung keterisian nilai (per jenis & per kelas) untuk semester + tahun terpilih */
+function progres(sem,th){
+ const idx=new Map();D.Nilai.forEach(n=>{if(n.semester==sem&&n.tahun==th)idx.set(n.jenis+'|'+n.siswaId+'|'+n.itemId,n)});
+ const isi=(o,ks)=>o?ks.filter(k=>o[k]!==''&&o[k]!=null&&String(o[k]).trim()!=='').length:0;
+ const kk=c=>c.cols?c.cols.map(x=>x[0]):c.sub?c.sub.map(x=>x[0]):['nilai'];
+ const R={};
+ Object.keys(NILAI).forEach(j=>{const c=NILAI[j],ks=kk(c),r={f:0,e:0,k:{}};
+  D.Kelas.forEach(k=>{const ss=D.Siswa.filter(s=>s.kelas==k.nama);
+   let it=c.items?D[c.items]:[{id:'T'}];if(c.items&&j!='sikap')it=it.filter(m=>tampil(m,k.nama));
+   const x={f:0,e:ss.length*it.length*ks.length};
+   ss.forEach(s=>it.forEach(m=>{x.f+=isi(idx.get(j+'|'+s.id+'|'+m.id),ks)}));
+   r.k[k.nama]=x;r.f+=x.f;r.e+=x.e});
+  R[j]=r});
+ const ar=new Set();D.Arsip.forEach(a=>{if(a.semester==sem&&a.tahun==th)ar.add(a.siswaId)});
+ const A={f:0,e:0,k:{}};
+ D.Kelas.forEach(k=>{const ss=D.Siswa.filter(s=>s.kelas==k.nama),x={e:ss.length,f:ss.filter(s=>ar.has(s.id)).length};A.k[k.nama]=x;A.f+=x.f;A.e+=x.e});
+ R.arsip=A;return R;
 }
 
 /* ---------- CRUD master (data lokal, simpan ke server di latar) ---------- */
